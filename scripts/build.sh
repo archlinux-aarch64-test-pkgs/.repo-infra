@@ -9,9 +9,23 @@ chown -R builder:builder .
 
 # Evaluate PKGBUILD metadata as the unprivileged build user. This avoids
 # executing package-provided shell code as root before makepkg starts.
+#
+# A split package may depend on another package from the same PKGBUILD (for
+# example a driver on its firmware). Those do not exist until this build has
+# finished, so leave them out.
 mapfile -t all_deps < <(
     su -s /bin/bash builder -c 'makepkg --printsrcinfo' |
-        awk -F ' = ' '$1 ~ /^[[:space:]]*(makedepends|depends|checkdepends)$/ { print $2 }' |
+        awk -F ' = ' '
+            $1 ~ /^[[:space:]]*pkgname$/ { own[$2] = 1 }
+            $1 ~ /^[[:space:]]*(makedepends|depends|checkdepends)$/ { deps[$2] = 1 }
+            END {
+                for (dep in deps) {
+                    name = dep
+                    sub(/[<>=].*/, "", name)
+                    if (!(name in own)) print dep
+                }
+            }
+        ' |
         sort -u
 )
 

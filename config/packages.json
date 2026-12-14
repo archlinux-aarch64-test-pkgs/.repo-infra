@@ -258,6 +258,13 @@
       "arch": [
         "aarch64"
       ]
+    },
+    {
+      "name": "aic8800",
+      "repo": "pkg-aic8800",
+      "arch": [
+        "any"
+      ]
     }
   ]
 }
